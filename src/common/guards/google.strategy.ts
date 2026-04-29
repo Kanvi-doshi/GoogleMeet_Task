@@ -9,19 +9,40 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       clientID: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
       callbackURL: process.env.GOOGLE_CALLBACK_URL,
-      scope: ['email', 'profile'],
-      accessType: 'offline',
-      prompt: 'consent',
+      responseType: 'code',
+      scope: ['openid', 'email', 'profile'],
+      // accessType: 'offline',
+      // prompt: 'consent',
+      passReqToCallback: true,
     });
   }
 
-  async validate(accessToken: string, refreshToken: string, profile: Profile) {
+  authorizationParams(): Record<string, string> {
+    return {
+      access_type: 'offline',
+      prompt: 'consent',
+    };
+  }
+
+  async validate(
+    req: any,
+    accessToken: string,
+    refreshToken: string,
+    profile: Profile,
+  ) {
+    // console.log('hello from auth google',refreshToken);
     const user = {
-      email: profile.emails[0].value,
+      email: profile.emails?.[0]?.value,
       name: profile.displayName,
       googleId: profile.id,
-      refreshToken,
+      googleAccessToken: accessToken,
+      googleRefreshToken: refreshToken,
+      googleExpiresAt: new Date(Date.now() + 3600 * 1000)
     };
+    // console.log('PROFILE:', profile);
+    // console.log('USER RETURNED:', user);
+    // console.log('access_token', accessToken);
+    // console.log('Google refresh token:', refreshToken);
 
     return user;
   }

@@ -20,15 +20,21 @@ export class User {
   @Column({ nullable: true })
   googleId: string;
 
+  @Column({ nullable: true, type: 'text' })
+  googleAccessToken: string;
+
+  @Column({ nullable: true, type: 'text' })
+  googleRefreshToken: string;
+
+  // @Column({ nullable: true, type: 'text' })
+  // googleIdToken: string;
+
   @Column({ nullable: true })
-  picture: string;
+  googleExpiresAt: Date;
 
   @CreateDateColumn()
   createdAt: Date;
 
   @UpdateDateColumn()
   updatedAt: Date;
-
-  @Column({ nullable: true })
-  refreshToken: string;
 }
