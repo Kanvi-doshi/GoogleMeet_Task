@@ -16,7 +16,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       passReqToCallback: true,
     });
   }
-
+  // mainly for google oauth to get refresh token -- the upper one is not solving it
   authorizationParams(): Record<string, string> {
     return {
       access_type: 'offline',
@@ -29,6 +29,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     accessToken: string,
     refreshToken: string,
     profile: Profile,
+    done: Function,
   ) {
     // console.log('hello from auth google',refreshToken);
     const user = {
@@ -37,13 +38,13 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       googleId: profile.id,
       googleAccessToken: accessToken,
       googleRefreshToken: refreshToken,
-      googleExpiresAt: new Date(Date.now() + 3600 * 1000)
+      googleExpiresAt: new Date(Date.now() + 3600 * 1000),
     };
     // console.log('PROFILE:', profile);
     // console.log('USER RETURNED:', user);
     // console.log('access_token', accessToken);
     // console.log('Google refresh token:', refreshToken);
 
-    return user;
+    done(null, user);
   }
 }

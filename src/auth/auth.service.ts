@@ -1,8 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import * as jwt from 'jsonwebtoken';
 import { User } from 'src/common/entity/user.entity';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
+import { google } from 'googleapis';
 
 @Injectable()
 export class AuthService {
@@ -28,7 +33,6 @@ export class AuthService {
     user.googleAccessToken = googleUser.googleAccessToken;
     user.googleExpiresAt = new Date(Date.now() + 3600 * 1000);
 
-    // Important: Google may not send refreshToken every login
     if (googleUser.googleRefreshToken) {
       user.googleRefreshToken = googleUser.googleRefreshToken;
     }
@@ -54,20 +58,79 @@ export class AuthService {
     };
   }
 
+  // sync → refresh token used → new access token generated
+
   async sync(userId: string) {
     const user = await this.userRepo.findOne({
       where: { id: userId },
     });
 
-    if (!user) throw new Error('User not found');
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
 
-    await this.userRepo.save(user);
+    if (!user.googleRefreshToken) {
+      throw new UnauthorizedException(
+        'Google refresh token not found. Please login/connect Google again with consent.',
+      );
+    }
+
+    const isExpired =
+      !user.googleExpiresAt || user.googleExpiresAt.getTime() <= Date.now();
+
+    if (isExpired) {
+      const oauth2Client = new google.auth.OAuth2(
+        process.env.GOOGLE_CLIENT_ID,
+        process.env.GOOGLE_CLIENT_SECRET,
+        process.env.GOOGLE_CALLBACK_URL,
+      );
+
+      oauth2Client.setCredentials({
+        refresh_token: user.googleRefreshToken,
+      });
+
+      try {
+        const { credentials } = await oauth2Client.refreshAccessToken();
+
+        user.googleAccessToken =
+          credentials.access_token ?? user.googleAccessToken;
+
+        user.googleExpiresAt = credentials.expiry_date
+          ? new Date(credentials.expiry_date)
+          : new Date(Date.now() + 3600 * 1000);
+
+        if (credentials.refresh_token) {
+          user.googleRefreshToken = credentials.refresh_token;
+        }
+
+        await this.userRepo.save(user);
+
+        return {
+          message: 'Google access token refreshed successfully',
+          googleAccessToken: user.googleAccessToken,
+          googleExpiresAt: user.googleExpiresAt,
+        };
+      } catch (error) {
+        if (error?.response?.data?.error === 'invalid_grant') {
+          user.googleAccessToken = null;
+          user.googleRefreshToken = null;
+          user.googleExpiresAt = null;
+
+          await this.userRepo.save(user);
+
+          throw new UnauthorizedException(
+            'Google refresh token expired or revoked. Please connect Google again.',
+          );
+        }
+
+        throw error;
+      }
+    }
 
     return {
-      message: 'Sync working',
+      message: 'Google access token still valid',
       googleAccessToken: user.googleAccessToken,
-      googleRefreshToken: user.googleRefreshToken,
-      googleExpiresAt: new Date(Date.now() + 3600 * 1000),
+      googleExpiresAt: user.googleExpiresAt,
     };
   }
 }

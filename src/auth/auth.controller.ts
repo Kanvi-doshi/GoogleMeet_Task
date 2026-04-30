@@ -24,8 +24,10 @@ export class AuthController {
   googleLogin() {}
 
   @Post('sync')
-  async sync(@Body('refreshToken') refreshToken: string) {
-    return this.authService.sync(refreshToken);
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  async sync(@Req() req) {
+    return this.authService.sync(req.user.sub);
   }
   @Get('google/callback')
   @UseGuards(AuthGuard('google'))
@@ -40,5 +42,5 @@ export class AuthController {
   success(@Query('token') token: string) {
     return `Login Success 🎉 `;
   }
- 
+  // eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI4NGQwODI0Yi1hZjdkLTRkZWUtYjFiNi1jMGNhNDc2MDJjYzQiLCJpYXQiOjE3Nzc1MzMyNTAsImV4cCI6MTc3NzUzNDE1MH0.Y53xAMrLhDAaiMl9JhXvgqD8sU0ebyzSmjunRscCcas
 }

@@ -24,7 +24,7 @@ export class User {
   googleAccessToken: string;
 
   @Column({ nullable: true, type: 'text' })
-  googleRefreshToken: string;;
+  googleRefreshToken: string;
 
   @Column({ nullable: true })
   googleExpiresAt: Date;
