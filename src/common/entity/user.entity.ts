@@ -24,10 +24,7 @@ export class User {
   googleAccessToken: string;
 
   @Column({ nullable: true, type: 'text' })
-  googleRefreshToken: string;
-
-  // @Column({ nullable: true, type: 'text' })
-  // googleIdToken: string;
+  googleRefreshToken: string;;
 
   @Column({ nullable: true })
   googleExpiresAt: Date;
