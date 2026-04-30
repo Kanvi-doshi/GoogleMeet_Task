@@ -8,7 +8,7 @@ async function bootstrap() {
     .setTitle('Auth API')
     .setDescription('Google OAuth APIs')
     .setVersion('1.0')
-    .addBearerAuth() 
+    .addBearerAuth()
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

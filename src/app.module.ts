@@ -4,7 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 
 import { AuthModule } from './auth/auth.module';
 import { AppService } from './app.service';
-import { DatabaseModule } from './common/database_modules/databaseModule';
+import { DatabaseModule } from './common/Database/databaseModule';
 
 @Module({
   imports: [

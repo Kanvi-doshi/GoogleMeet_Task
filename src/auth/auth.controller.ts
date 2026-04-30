@@ -5,7 +5,6 @@ import {
   Req,
   Res,
   Post,
-  Body,
   Query,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
@@ -42,5 +41,4 @@ export class AuthController {
   success(@Query('token') token: string) {
     return `Login Success 🎉 `;
   }
-  // eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI4NGQwODI0Yi1hZjdkLTRkZWUtYjFiNi1jMGNhNDc2MDJjYzQiLCJpYXQiOjE3Nzc1MzMyNTAsImV4cCI6MTc3NzUzNDE1MH0.Y53xAMrLhDAaiMl9JhXvgqD8sU0ebyzSmjunRscCcas
 }
