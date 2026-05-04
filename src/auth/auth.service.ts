@@ -4,24 +4,17 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import * as jwt from 'jsonwebtoken';
-import { User } from 'src/common/entity/user.entity';
-import { Repository } from 'typeorm';
-import { InjectRepository } from '@nestjs/typeorm';
 import { google } from 'googleapis';
+import { UserService } from 'src/user/user.service';
 
 @Injectable()
 export class AuthService {
-  constructor(
-    @InjectRepository(User)
-    private userRepo: Repository<User>,
-  ) {}
+  constructor(private readonly userService: UserService) {}
   async googleLogin(googleUser: any) {
-    let user = await this.userRepo.findOne({
-      where: { googleId: googleUser.googleId },
-    });
+    let user = await this.userService.findByGoogleId(googleUser.googleId);
 
     if (!user) {
-      user = this.userRepo.create({
+      user = await this.userService.create({
         email: googleUser.email,
         name: googleUser.name,
         googleId: googleUser.googleId,
@@ -31,13 +24,15 @@ export class AuthService {
     user.email = googleUser.email;
     user.name = googleUser.name;
     user.googleAccessToken = googleUser.googleAccessToken;
-    user.googleExpiresAt = new Date(Date.now() + 3600 * 1000);
+    user.googleExpiresAt = googleUser.googleExpiresIn
+      ? new Date(Date.now() + googleUser.googleExpiresIn * 1000)
+      : new Date(Date.now() + 3600 * 1000);
 
     if (googleUser.googleRefreshToken) {
       user.googleRefreshToken = googleUser.googleRefreshToken;
     }
 
-    user = await this.userRepo.save(user);
+    await this.userService.save(user);
     // console.log('GOOGLE USER:', googleUser);
     // console.log(user);
 
@@ -54,16 +49,18 @@ export class AuthService {
     return {
       accessToken: appAccessToken,
       refreshToken: appRefreshToken,
-      user,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+      },
     };
   }
 
   // sync → refresh token used → new access token generated
 
   async sync(userId: string) {
-    const user = await this.userRepo.findOne({
-      where: { id: userId },
-    });
+    const user = await this.userService.findById(userId);
 
     if (!user) {
       throw new NotFoundException('User not found');
@@ -103,11 +100,11 @@ export class AuthService {
           user.googleRefreshToken = credentials.refresh_token;
         }
 
-        await this.userRepo.save(user);
+        await this.userService.save(user);
 
         return {
           message: 'Google access token refreshed successfully',
-          googleAccessToken: user.googleAccessToken,
+          // googleAccessToken: user.googleAccessToken,
           googleExpiresAt: user.googleExpiresAt,
         };
       } catch (error) {
@@ -116,7 +113,7 @@ export class AuthService {
           user.googleRefreshToken = null;
           user.googleExpiresAt = null;
 
-          await this.userRepo.save(user);
+          await this.userService.save(user);
 
           throw new UnauthorizedException(
             'Google refresh token expired or revoked. Please connect Google again.',
@@ -129,7 +126,7 @@ export class AuthService {
 
     return {
       message: 'Google access token still valid',
-      googleAccessToken: user.googleAccessToken,
+      // googleAccessToken: user.googleAccessToken,
       googleExpiresAt: user.googleExpiresAt,
     };
   }

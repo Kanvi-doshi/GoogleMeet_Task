@@ -13,7 +13,8 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       scope: ['openid', 'email', 'profile'],
       // accessType: 'offline',
       // prompt: 'consent',
-      passReqToCallback: true,
+      // passReqToCallback: true,
+      // state:true;
     });
   }
   // mainly for google oauth to get refresh token -- the upper one is not solving it
@@ -25,7 +26,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
   }
 
   async validate(
-    req: any,
+    // req: any,
     accessToken: string,
     refreshToken: string,
     profile: Profile,
