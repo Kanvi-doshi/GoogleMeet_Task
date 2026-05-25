@@ -9,12 +9,17 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       clientID: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
       callbackURL: process.env.GOOGLE_CALLBACK_URL,
-      responseType: 'code',
-      scope: ['openid', 'email', 'profile'],
+      // responseType: 'code',
+      scope: [
+        'openid',
+        'email',
+        'profile',
+        'https://www.googleapis.com/auth/meetings.space.created',
+        'https://www.googleapis.com/auth/meetings.space.readonly',
+        'https://www.googleapis.com/auth/drive.readonly',
+      ],
       // accessType: 'offline',
       // prompt: 'consent',
-      // passReqToCallback: true,
-      // state:true;
     });
   }
   // mainly for google oauth to get refresh token -- the upper one is not solving it
@@ -26,13 +31,11 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
   }
 
   async validate(
-    // req: any,
     accessToken: string,
     refreshToken: string,
     profile: Profile,
     done: Function,
   ) {
-    // console.log('hello from auth google',refreshToken);
     const user = {
       email: profile.emails?.[0]?.value,
       name: profile.displayName,
@@ -41,10 +44,6 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       googleRefreshToken: refreshToken,
       googleExpiresAt: new Date(Date.now() + 3600 * 1000),
     };
-    // console.log('PROFILE:', profile);
-    // console.log('USER RETURNED:', user);
-    // console.log('access_token', accessToken);
-    // console.log('Google refresh token:', refreshToken);
 
     done(null, user);
   }
