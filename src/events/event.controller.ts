@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { MeetEventsService } from './event.service';
 import { ApiTags } from '@nestjs/swagger';
 
@@ -17,5 +17,10 @@ export class MeetEventsController {
   @Get()
   async listEvents() {
     return this.meetEventsService.listEvents();
+  }
+
+  @Get('spaces/:spaceId/participants')
+  async getParticipantSummary(@Param('spaceId') spaceId: string) {
+    return this.meetEventsService.getParticipantSummary(`spaces/${spaceId}`);
   }
 }
